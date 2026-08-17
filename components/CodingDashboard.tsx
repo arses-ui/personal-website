@@ -65,7 +65,7 @@ function Heatmap({ calendar, year }: { calendar: Record<string, number>; year: n
               type="button"
               key={date.toISOString()}
               aria-label={`${dateLabel}: ${count} submission${count === 1 ? '' : 's'}`}
-              className={`group relative w-3 h-3 rounded-[3px] ${colorLevels[level]} transition-transform hover:scale-125 focus:scale-125 focus:outline-none focus:ring-2 focus:ring-accent/30`}
+              className={`group relative w-3 h-3 rounded-[3px] ${colorLevels[level]} transition-transform hover:z-30 hover:scale-125 focus:z-30 focus:scale-125 focus:outline-none focus:ring-2 focus:ring-accent/30`}
             >
               <span className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-text-primary px-2.5 py-1.5 text-[10px] font-medium text-white shadow-lg group-hover:block group-focus:block">
                 {count} submission{count === 1 ? '' : 's'} · {dateLabel}
