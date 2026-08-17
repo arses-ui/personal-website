@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { ArrowLeft, ArrowUpRight, CalendarDays, CheckCircle2, Flame, Loader2, Trophy } from 'lucide-react'
 
@@ -38,6 +39,7 @@ function getColorLevel(count: number) {
 }
 
 function Heatmap({ calendar, year }: { calendar: Record<string, number>; year: number }) {
+  const [tooltip, setTooltip] = useState<{ x: number; y: number; label: string } | null>(null)
   const days = useMemo(() => {
     const start = new Date(Date.UTC(year, 0, 1))
     const end = new Date(Date.UTC(year, 11, 31))
@@ -49,32 +51,50 @@ function Heatmap({ calendar, year }: { calendar: Record<string, number>; year: n
     return result
   }, [calendar, year])
 
+  const showTooltip = (element: HTMLButtonElement, label: string) => {
+    const rect = element.getBoundingClientRect()
+    setTooltip({ x: rect.left + rect.width / 2, y: rect.top - 10, label })
+  }
+
   return (
-    <div className="overflow-x-auto pt-10 pb-2 px-1 -mx-1">
-      <div className="grid grid-flow-col grid-rows-7 gap-1 min-w-[760px] w-max">
-        {days.map(({ date, count }) => {
-          const level = getColorLevel(count)
-          const dateLabel = date.toLocaleDateString(undefined, {
-            timeZone: 'UTC',
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-          })
-          return (
-            <button
-              type="button"
-              key={date.toISOString()}
-              aria-label={`${dateLabel}: ${count} submission${count === 1 ? '' : 's'}`}
-              className={`group relative w-3 h-3 rounded-[3px] ${colorLevels[level]} transition-transform hover:z-30 hover:scale-125 focus:z-30 focus:scale-125 focus:outline-none focus:ring-2 focus:ring-accent/30`}
-            >
-              <span className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-text-primary px-2.5 py-1.5 text-[10px] font-medium text-white shadow-lg group-hover:block group-focus:block">
-                {count} submission{count === 1 ? '' : 's'} · {dateLabel}
-              </span>
-            </button>
-          )
-        })}
+    <>
+      <div className="overflow-x-auto pt-2 pb-2 px-1 -mx-1">
+        <div className="grid grid-flow-col grid-rows-7 gap-1 min-w-[760px] w-max">
+          {days.map(({ date, count }) => {
+            const level = getColorLevel(count)
+            const dateLabel = date.toLocaleDateString(undefined, {
+              timeZone: 'UTC',
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric',
+            })
+            const tooltipLabel = `${count} submission${count === 1 ? '' : 's'} · ${dateLabel}`
+            return (
+              <button
+                type="button"
+                key={date.toISOString()}
+                aria-label={`${dateLabel}: ${count} submission${count === 1 ? '' : 's'}`}
+                onMouseEnter={(event) => showTooltip(event.currentTarget, tooltipLabel)}
+                onMouseLeave={() => setTooltip(null)}
+                onFocus={(event) => showTooltip(event.currentTarget, tooltipLabel)}
+                onBlur={() => setTooltip(null)}
+                className={`relative w-3 h-3 rounded-[3px] ${colorLevels[level]} transition-transform hover:scale-125 focus:scale-125 focus:outline-none focus:ring-2 focus:ring-accent/30`}
+              />
+            )
+          })}
+        </div>
       </div>
-    </div>
+      {tooltip && typeof document !== 'undefined' && createPortal(
+        <div
+          role="tooltip"
+          className="pointer-events-none fixed z-[9999] -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg bg-text-primary px-3 py-2 text-xs font-medium text-white shadow-lg"
+          style={{ left: tooltip.x, top: tooltip.y }}
+        >
+          {tooltip.label}
+        </div>,
+        document.body,
+      )}
+    </>
   )
 }
 
