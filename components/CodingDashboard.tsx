@@ -27,34 +27,50 @@ type CodingData = {
 }
 
 const currentYear = new Date().getFullYear()
-const colorLevels = ['bg-neutral-100', 'bg-accent/20', 'bg-accent/40', 'bg-accent/65', 'bg-accent']
+const colorLevels = ['bg-neutral-100', 'bg-[#d8dfd1]', 'bg-[#aebba4]', 'bg-[#74816a]', 'bg-accent']
+
+function getColorLevel(count: number) {
+  if (count === 0) return 0
+  if (count <= 2) return 1
+  if (count <= 5) return 2
+  if (count <= 9) return 3
+  return 4
+}
 
 function Heatmap({ calendar, year }: { calendar: Record<string, number>; year: number }) {
   const days = useMemo(() => {
-    const start = new Date(year, 0, 1)
-    const end = new Date(year, 11, 31)
+    const start = new Date(Date.UTC(year, 0, 1))
+    const end = new Date(Date.UTC(year, 11, 31))
     const result: { date: Date; count: number }[] = []
-    for (const date = new Date(start); date <= end; date.setDate(date.getDate() + 1)) {
+    for (const date = new Date(start); date <= end; date.setUTCDate(date.getUTCDate() + 1)) {
       const copy = new Date(date)
       result.push({ date: copy, count: calendar[Math.floor(copy.getTime() / 1000)] || 0 })
     }
     return result
   }, [calendar, year])
 
-  const max = Math.max(...days.map((day) => day.count), 1)
-
   return (
-    <div className="overflow-x-auto pb-2">
+    <div className="overflow-x-auto pt-10 pb-2 px-1 -mx-1">
       <div className="grid grid-flow-col grid-rows-7 gap-1 min-w-[760px] w-max">
         {days.map(({ date, count }) => {
-          const level = count === 0 ? 0 : Math.min(4, Math.ceil((count / max) * 4))
+          const level = getColorLevel(count)
+          const dateLabel = date.toLocaleDateString(undefined, {
+            timeZone: 'UTC',
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+          })
           return (
-            <div
+            <button
+              type="button"
               key={date.toISOString()}
-              title={`${date.toLocaleDateString()}: ${count} submission${count === 1 ? '' : 's'}`}
-              aria-label={`${date.toLocaleDateString()}: ${count} submissions`}
-              className={`w-3 h-3 rounded-[3px] ${colorLevels[level]} transition-transform hover:scale-125`}
-            />
+              aria-label={`${dateLabel}: ${count} submission${count === 1 ? '' : 's'}`}
+              className={`group relative w-3 h-3 rounded-[3px] ${colorLevels[level]} transition-transform hover:scale-125 focus:scale-125 focus:outline-none focus:ring-2 focus:ring-accent/30`}
+            >
+              <span className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-text-primary px-2.5 py-1.5 text-[10px] font-medium text-white shadow-lg group-hover:block group-focus:block">
+                {count} submission{count === 1 ? '' : 's'} · {dateLabel}
+              </span>
+            </button>
           )
         })}
       </div>
@@ -138,7 +154,7 @@ export default function CodingDashboard() {
           <>
             <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
               {[
-                { label: 'Problems solved', value: accepted.toLocaleString(), icon: CheckCircle2 },
+                { label: 'Lifetime problems solved', value: accepted.toLocaleString(), icon: CheckCircle2 },
                 { label: `${year} submissions`, value: calendarTotal.toLocaleString(), icon: CalendarDays },
                 { label: 'Active days', value: data.matchedUser.userCalendar.totalActiveDays.toLocaleString(), icon: Flame },
                 { label: 'Global rank', value: `#${data.matchedUser.profile.ranking.toLocaleString()}`, icon: Trophy },
@@ -147,13 +163,13 @@ export default function CodingDashboard() {
 
             <section className="bento-card mb-3">
               <div className="flex items-center justify-between gap-4 mb-6">
-                <div><h2 className="text-xl font-serif font-semibold">Submission activity</h2><p className="text-xs text-text-muted mt-1">LeetCode calendar · hover over a day for details</p></div>
+                <div><h2 className="text-xl font-serif font-semibold">Submission activity</h2><p className="text-xs text-text-muted mt-1">LeetCode calendar for {year} · hover or focus on a day for details</p></div>
                 <select aria-label="Activity year" value={year} onChange={(event) => setYear(Number(event.target.value))} className="bg-warm-white border border-neutral-200 rounded-lg px-3 py-2 text-xs text-text-secondary outline-none focus:border-accent">
                   {Array.from(new Set([currentYear, ...(data.matchedUser.userCalendar.activeYears || [])])).sort((a, b) => b - a).map((item) => <option key={item}>{item}</option>)}
                 </select>
               </div>
               <Heatmap calendar={calendar} year={year} />
-              <div className="flex items-center justify-end gap-1 mt-3 text-[10px] text-text-muted"><span className="mr-1">Less</span>{colorLevels.map((color, index) => <span key={index} className={`w-3 h-3 rounded-[3px] ${color}`} />)}<span className="ml-1">More</span></div>
+              <div className="flex flex-wrap items-center justify-end gap-1 mt-3 text-[10px] text-text-muted"><span className="mr-1">Submissions</span>{colorLevels.map((color, index) => <span key={index} className={`inline-flex w-5 h-5 items-center justify-center rounded-[4px] ${color} ${index > 2 ? 'text-white' : 'text-text-secondary'}`}>{index === 0 ? '0' : index === 1 ? '1' : index === 2 ? '3' : index === 3 ? '6' : '10+'}</span>)}</div>
             </section>
 
             <section className="bento-card">
